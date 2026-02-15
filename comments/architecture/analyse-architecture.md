@@ -126,7 +126,32 @@ For each piece of state, determine whether there is a clear owner or whether
 multiple modules mutate it. Multiple writers to the same state without
 coordination is a finding worth highlighting.
 
-### 6. Assess module quality
+### 6. Map failure boundaries
+
+Identify how the system behaves when individual components fail.
+
+- **Identify units of independent failure.** What are the components that can
+  crash, restart, or become unavailable without taking down the entire system?
+  These may be processes, services, threads, containers, or workers — whatever
+  the runtime provides.
+- **Map the supervision/restart topology.** What watches each component? What
+  happens when it fails — is it restarted, abandoned, or does the failure
+  propagate? If the stack provides a supervision or orchestration framework,
+  describe its structure.
+- **Trace failure propagation.** For each stateful component from step 5,
+  answer: what in-memory state is lost on failure? Can it be reconstructed
+  from persistent state? What other components are mid-interaction and what
+  do they observe — an error, a timeout, or nothing?
+- **Identify inconsistent cross-component states.** Are there multi-step
+  operations that span components where a failure partway through leaves the
+  system in an inconsistent state? (E.g., one component has committed a
+  change but the other has not been notified.)
+
+Note: this analysis is done from static code reading and has inherent limits.
+It identifies the *mechanisms* present (or absent) for failure isolation and
+recovery but cannot verify runtime behavior.
+
+### 7. Assess module quality
 
 For each module, evaluate:
 
@@ -147,7 +172,7 @@ For each module, evaluate:
   split. Too small (a module wrapping a single function) means it might be
   unnecessary abstraction.
 
-### 7. Identify cross-cutting concerns
+### 8. Identify cross-cutting concerns
 
 Determine how the following are handled across the system:
 
@@ -161,7 +186,7 @@ Determine how the following are handled across the system:
 Note whether these are handled consistently or inconsistently. Inconsistency
 is a form of tech debt.
 
-### 8. Compare with documentation
+### 9. Compare with documentation
 
 If architectural documentation exists (design docs, ADRs, README files,
 wiki pages), compare it with your findings:
@@ -201,6 +226,17 @@ Highlight shared data paths and hidden couplings.
 
 A table or list of all persistent state with its owner, storage mechanism,
 and which modules access it. Flag state with multiple writers.
+
+### Failure boundaries
+
+A table or description of each unit of independent failure: what supervises or
+monitors it, what happens on failure (restart, propagation, abandonment), and
+what in-memory state is lost. Note any components with no supervision or
+restart mechanism.
+
+Cross-component failure propagation paths: which failures cascade, what other
+components observe (error, timeout, or silent loss), and where partial
+multi-step operations can leave the system in an inconsistent state.
 
 ### Interface inventory
 
